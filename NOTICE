@@ -1,0 +1,57 @@
+cad-mcp
+Copyright (c) 2026 cad-mcp contributors
+Licensed under the MIT License (see pyproject.toml: license = MIT).
+
+================================================================================
+Third-party attribution
+================================================================================
+
+The optional SolidWorks COM bridge (src/cad_mcp/solidworks_bridge.py and the
+sw_* tools in src/cad_mcp/sw_tools.py) is original code written for cad-mcp. No
+source files were copied verbatim from third-party projects.
+
+Its COM API signatures and integration patterns were, however, informed by two
+prior open-source SolidWorks-MCP servers. The SolidWorks COM API itself is
+published documentation of Dassault Systemes (help.solidworks.com); these
+projects are credited for the approaches we studied. Both are MIT-licensed, so
+their copyright notices are reproduced below as good practice.
+
+--------------------------------------------------------------------------------
+alisamsam/solidworks-mcp  (Python + pywin32)
+  Studied for: COM connection pattern (GetActiveObject -> Dispatch), VARIANT
+  ByRef out-parameters for OpenDoc6 / SaveAs3, property-vs-method handling,
+  document-type-by-extension mapping.
+
+  MIT License
+  Copyright (c) 2026 Samsaam Ali Baig
+
+--------------------------------------------------------------------------------
+vespo92/SolidworksMCP-TS  (TypeScript + winax)
+  Studied for: COM call signatures -- get/set dimension via
+  Parameter(name).SystemValue, export via SaveAs3, EditRebuild3 / ForceRebuild3,
+  RunMacro2, ShowConfiguration2, and the "PDF export requires a drawing" rule.
+
+  MIT License
+  Copyright (c) 2025 ESPO Corporation
+
+--------------------------------------------------------------------------------
+
+Reference, full MIT License text:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
