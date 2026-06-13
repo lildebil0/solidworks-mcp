@@ -1,7 +1,7 @@
 [project]
-name = "cad-mcp"
+name = "solidworks-mcp"
 version = "0.1.0"
-description = "MCP server for LLM-driven CAD automation on build123d (OCCT B-rep) with PNG visual feedback."
+description = "MCP server for SolidWorks automation over COM (open/save .sldprt/.sldasm/.slddrw, dimensions, configurations, STEP export, rebuild, VBA macros), with an optional build123d code-CAD engine for generating geometry in code."
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
 license = { text = "MIT" }
@@ -17,20 +17,20 @@ dependencies = [
 # Standard mechanical parts (threads, fasteners, flanges, bearings, gears).
 # Optional and heavy; list_catalog is a stub until this is present.
 warehouse = ["bd_warehouse"]
-# Optional SolidWorks COM interop (Windows-only). Enables the sw_* tools when
-# CAD_MCP_ENABLE_SOLIDWORKS=1; the base install stays light and cross-platform.
+# SolidWorks COM interop (Windows-only). The sw_* tools register automatically
+# whenever pywin32 is importable; set SOLIDWORKS_MCP_DISABLE=1 to opt out.
 solidworks = ["pywin32; sys_platform=='win32'"]
 dev = ["pytest>=8.0"]
 
 [project.scripts]
-cad-mcp = "cad_mcp.server:main"
+solidworks-mcp = "solidworks_mcp.server:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/cad_mcp"]
+packages = ["src/solidworks_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

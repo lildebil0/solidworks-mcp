@@ -1,28 +1,29 @@
-"""Optional SolidWorks interop: thin FastMCP wrappers over solidworks_bridge.
+"""SolidWorks interop: thin FastMCP wrappers over solidworks_bridge.
 
-cad-mcp's core is build123d (headless code-CAD). This module exposes the
-*optional* SolidWorks COM bridge as MCP tools, but ONLY when the operator opts
-in. It mirrors the split used for the build123d core: server.py / sw_tools.py is
-the thin ``@mcp.tool`` adapter, solidworks_bridge.py holds the COM logic and
-stays importable + unit-testable without FastMCP and without SolidWorks.
+SolidWorks automation is the primary purpose of solidworks-mcp, so this module's
+``sw_*`` tools register by default whenever the environment can host them. It
+mirrors the split used for the build123d engine: server.py / sw_tools.py is the
+thin ``@mcp.tool`` adapter, solidworks_bridge.py holds the COM logic and stays
+importable + unit-testable without FastMCP and without SolidWorks.
 
 Registration policy (two-layer, on purpose):
-  * FAIL-SOFT at registration. ``register_solidworks_tools`` is a no-op (returns
-    False) unless ``CAD_MCP_ENABLE_SOLIDWORKS=1`` AND pywin32 imports. A machine
-    without SolidWorks/pywin32 still starts a healthy server with the build123d
-    tools -- the SW tools are simply absent. We never crash the server because an
-    optional GUI app is missing.
+  * FAIL-SOFT at registration. ``register_solidworks_tools`` registers the tools
+    whenever pywin32 imports. It is a no-op (returns False) if pywin32 is missing
+    (e.g. non-Windows) or if the operator opts out with ``SOLIDWORKS_MCP_DISABLE=1``.
+    Either way the server still starts a healthy session with the build123d tools
+    -- we never crash the server because pywin32/SolidWorks is absent.
   * FAIL-LOUD inside the tools. Once registered, a real call with no running
     SolidWorks raises SolidWorksNotAvailable / SolidWorksError with context
     (handled by the bridge), surfaced by FastMCP as a normal tool error rather
-    than a silent fallback.
+    than a silent fallback. Registering a tool does NOT start SolidWorks; the
+    desktop app is only touched on an actual sw_* call (sw_connect first).
 
-Why an env flag at all: SolidWorks is a heavy licensed desktop application; it
-must never start "by accident" in the background of an MCP server. Explicit
-opt-in (env flag) keeps the default install light and predictable.
+Why opt-OUT rather than opt-IN: SolidWorks is the point of this server, so the
+tools should be present out of the box wherever pywin32 exists. ``SOLIDWORKS_MCP_DISABLE=1``
+remains for the rare case an operator wants the build123d-only surface.
 
 The tools are prefixed ``sw_`` to keep SolidWorks interop visually separate from
-the build123d core and to avoid name clashes (e.g. export_step exists on both
+the build123d engine and to avoid name clashes (e.g. export_step exists on both
 sides). Units at this boundary are millimetres (the bridge converts to/from
 SolidWorks' native metres).
 """
@@ -36,23 +37,24 @@ log = logging.getLogger(__name__)
 
 
 def register_solidworks_tools(mcp) -> bool:
-    """Register the ``sw_*`` tools on ``mcp`` if enabled and available.
+    """Register the ``sw_*`` tools on ``mcp`` when the environment can host them.
 
-    Returns True if the tools were registered, False otherwise (flag off, or
-    pywin32 missing). Fail-soft by design at this layer -- see module docstring.
-    Call this once from server.py; it self-gates, so the caller does not repeat
-    the env check.
+    Registers by default. Returns True if the tools were registered, False
+    otherwise -- either the operator opted out with ``SOLIDWORKS_MCP_DISABLE=1``,
+    or pywin32 is not importable (e.g. non-Windows). Fail-soft by design at this
+    layer -- see module docstring. Call this once from server.py; it self-gates,
+    so the caller does not repeat the check.
     """
-    if os.getenv("CAD_MCP_ENABLE_SOLIDWORKS") != "1":
-        log.info("SolidWorks bridge disabled (CAD_MCP_ENABLE_SOLIDWORKS != 1).")
+    if os.getenv("SOLIDWORKS_MCP_DISABLE") == "1":
+        log.info("SolidWorks tools disabled via SOLIDWORKS_MCP_DISABLE=1.")
         return False
 
     try:
         import win32com.client  # noqa: F401 - presence probe for pywin32
     except ImportError:
-        log.warning(
-            "CAD_MCP_ENABLE_SOLIDWORKS=1 but pywin32 is not installed. "
-            "Install it with: pip install -e '.[solidworks]'. SolidWorks tools skipped."
+        log.info(
+            "pywin32 not installed; SolidWorks sw_* tools skipped (build123d tools "
+            "remain available). On Windows, install with: pip install -e '.[solidworks]'."
         )
         return False
 

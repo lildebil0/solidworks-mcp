@@ -1,15 +1,15 @@
 """
-solidworks_bridge.py — тонкий COM-мост SolidWorks для cad-mcp (ЧЕРНОВИК).
+solidworks_bridge.py — тонкий COM-мост SolidWorks для solidworks-mcp.
 
 Назначение
 ----------
-Ядро cad-mcp — build123d (code-CAD). Этот модуль — ОПЦИОНАЛЬНЫЙ мост интеропа
-к установленному SolidWorks через COM (pywin32). Он НЕ моделирует геометрию
-с нуля (это делает build123d), а решает задачи, для которых нужен именно
-SolidWorks: открыть/сохранить нативный .sldprt/.sldasm/.slddrw, экспортировать
-STEP/STL/PDF/DXF, пересобрать модель (rebuild), прочитать/записать именованный
-размер (driving dimension / equation), перечислить и переключить конфигурации,
-запустить готовый VBA-макрос.
+Это ОСНОВНОЙ слой solidworks-mcp: мост интеропа к установленному SolidWorks
+через COM (pywin32). Он НЕ моделирует геометрию с нуля (для генерации геометрии
+кодом есть дополнительный движок build123d), а решает задачи, для которых нужен
+именно SolidWorks: открыть/сохранить нативный .sldprt/.sldasm/.slddrw,
+экспортировать STEP/STL/PDF/DXF, пересобрать модель (rebuild), прочитать/записать
+именованный размер (driving dimension / equation), перечислить и переключить
+конфигурации, запустить готовый VBA-макрос.
 
 Каждая публичная функция здесь — КАНДИДАТ в @mcp.tool. Регистрация в FastMCP
 делается в основном проекте (см. INTEGRATION.md), чтобы этот файл оставался
@@ -23,8 +23,8 @@ STEP/STL/PDF/DXF, пересобрать модель (rebuild), прочита�
    в нормальную ошибку инструмента. Скрытые фолбэки прячут реальную причину
    (версия SW, не тот тип документа, незакрытый эскиз) и ломают отладку.
 2. LAZY IMPORT pywin32. `import win32com` происходит только при первом
-   обращении к SolidWorks. Это позволяет ставить cad-mcp без pywin32 (extra
-   `[solidworks]`) и не падать на не-Windows при сборе/тестах остального сервера.
+   обращении к SolidWorks. Это позволяет ставить solidworks-mcp без pywin32
+   (extra `[solidworks]`) и не падать на не-Windows при сборе/тестах сервера.
 3. ЕДИНИЦЫ. SolidWorks COM API оперирует МЕТРАМИ И РАДИАНАМИ. На границе моста
    принимаем/отдаём миллиметры (привычные пользователю) и конвертируем явно.
 4. ОДНО подключение на процесс (модульный синглтон `_app`). SolidWorks —
@@ -102,7 +102,7 @@ def _load_com() -> None:
     except ImportError as exc:
         raise SolidWorksNotAvailable(
             "pywin32 не установлен. SolidWorks-мост требует Windows + pywin32: "
-            "pip install 'cad-mcp[solidworks]'  (или: pip install pywin32)"
+            "pip install 'solidworks-mcp[solidworks]'  (или: pip install pywin32)"
         ) from exc
     _win32com = win32com.client
     _pythoncom = pythoncom

@@ -1,14 +1,14 @@
-cad-mcp
-Copyright (c) 2026 cad-mcp contributors
+solidworks-mcp
+Copyright (c) 2026 solidworks-mcp contributors
 Licensed under the MIT License (see pyproject.toml: license = MIT).
 
 ================================================================================
 Third-party attribution
 ================================================================================
 
-The optional SolidWorks COM bridge (src/cad_mcp/solidworks_bridge.py and the
-sw_* tools in src/cad_mcp/sw_tools.py) is original code written for cad-mcp. No
-source files were copied verbatim from third-party projects.
+The SolidWorks COM bridge (src/solidworks_mcp/solidworks_bridge.py and the
+sw_* tools in src/solidworks_mcp/sw_tools.py) is original code written for
+solidworks-mcp. No source files were copied verbatim from third-party projects.
 
 Its COM API signatures and integration patterns were, however, informed by two
 prior open-source SolidWorks-MCP servers. The SolidWorks COM API itself is

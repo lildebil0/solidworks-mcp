@@ -1,6 +1,6 @@
-"""End-to-end smoke test for the cad_mcp core.
+"""End-to-end smoke test for the solidworks_mcp build123d engine.
 
-Covers the full MVP loop the brainstorm calls for:
+Covers the full build123d code-CAD loop:
   generate_part (code -> part + PNG + metrics) -> render_views -> run_drc ->
   export STEP + STL -> files exist -> metrics correct.
 
@@ -20,8 +20,8 @@ import pytest
 # heavy dependency reads as "skipped (not installed)" rather than a hard error.
 build123d = pytest.importorskip("build123d", reason="build123d/OCP not installed")
 
-from cad_mcp import tools  # noqa: E402
-from cad_mcp.sandbox import SandboxViolation, validate  # noqa: E402
+from solidworks_mcp import tools  # noqa: E402
+from solidworks_mcp.sandbox import SandboxViolation, validate  # noqa: E402
 
 # A small parametric part: a 40x30x10 box with a single through hole.
 DEMO_CODE = """

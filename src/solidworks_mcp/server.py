@@ -1,15 +1,17 @@
-"""FastMCP server: exposes the cad_mcp tools over MCP (stdio).
+"""FastMCP server: exposes the solidworks_mcp tools over MCP (stdio).
 
-Thin adapter. All geometry logic is in tools.py; here we only declare the MCP
-tools, convert PNG bytes to MCP image content, and bundle image + metrics into a
-single response.
+Thin adapter. The SolidWorks ``sw_*`` tools (the primary surface) live in
+sw_tools.py / solidworks_bridge.py and are registered below. The secondary
+build123d code-CAD tools are declared here; their geometry logic is in tools.py,
+and here we only convert PNG bytes to MCP image content and bundle image +
+metrics into a single response.
 
-Why ToolResult for generate_part / render_views: the brainstorm flags visual
-feedback as critical -- the model must SEE the part. We return the PNG as image
-content AND the metrics as structured content in one result, which FastMCP's
-ToolResult supports directly (confirmed against current FastMCP docs).
+Why ToolResult for generate_part / render_views: a model authoring geometry needs
+visual feedback -- it must SEE the part. We return the PNG as image content AND
+the metrics as structured content in one result, which FastMCP's ToolResult
+supports directly (confirmed against current FastMCP docs).
 
-Run:  python -m cad_mcp.server     (stdio transport, for MCP clients)
+Run:  python -m solidworks_mcp.server     (stdio transport, for MCP clients)
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from fastmcp.utilities.types import Image
 from . import tools
 from .sw_tools import register_solidworks_tools
 
-mcp = FastMCP("cad-mcp")
+mcp = FastMCP("solidworks-mcp")
 
 
 def _image_content(png: bytes):
@@ -129,8 +131,9 @@ def list_catalog(query: str = "") -> dict:
     return tools.list_catalog(query)
 
 
-# Optional SolidWorks interop. No-op unless CAD_MCP_ENABLE_SOLIDWORKS=1 and
-# pywin32 is installed; never blocks the build123d core from starting. See
+# SolidWorks interop -- the primary surface. Registers the sw_* tools whenever
+# pywin32 is importable (set SOLIDWORKS_MCP_DISABLE=1 to opt out). On a machine
+# without pywin32/Windows it is a no-op, so the build123d core still starts. See
 # sw_tools.py for the fail-soft (registration) / fail-loud (call) split.
 register_solidworks_tools(mcp)
 
