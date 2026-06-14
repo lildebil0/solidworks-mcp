@@ -38,6 +38,47 @@ bridge converts to/from SolidWorks' native metres).
 | `sw_activate_configuration(name)` | Activate a configuration by name |
 | `sw_run_macro(macro_path, module_name, procedure_name)` | Run a prebuilt VBA macro via `RunMacro2` |
 
+#### Full API coverage (`sw_*`, added) — generic core + ergonomic wrappers
+
+Beyond the open/edit/export loop above, the server now exposes the **entire**
+SolidWorks COM API through a generic core plus thin convenience wrappers, so a
+part/assembly/drawing can be built end-to-end through MCP. Full design,
+makepy bootstrap, safety note, and a worked end-to-end example are in
+[`docs/SW_API.md`](docs/SW_API.md).
+
+**Tier-0 — generic core (this alone reaches the whole API):**
+
+| Tool | What it does |
+|------|--------------|
+| `sw_call(handle, method, args=[])` | Invoke ANY method on the COM object behind `handle`; returns a value or a new handle |
+| `sw_get_prop(handle, prop)` / `sw_set_prop(handle, prop, value)` | Get/set ANY COM property |
+| `sw_enum(name)` | Resolve a `swconst` constant by name (e.g. `swEndCondBlind` → 0) |
+| `sw_handles()` / `sw_release(handle)` | List / drop live object handles (`app`, `doc:1`, `feat:2`, …) |
+| `sw_binding_info()` | Report early-binding (makepy) vs late-binding status |
+| `sw_capture(width, height)` | Screenshot the active view/sheet, returned as an **image** |
+
+**Tier-1 — ergonomic wrappers (the common 80%, built on the core):**
+
+| Area | Tools |
+|------|-------|
+| New docs | `sw_new_part`, `sw_new_drawing` |
+| Sketch | `sw_sketch_start`, `sw_sketch_line`, `sw_sketch_circle`, `sw_sketch_rect`, `sw_sketch_arc`, `sw_sketch_add_relation`, `sw_sketch_add_dimension`, `sw_sketch_exit` |
+| Feature | `sw_extrude`, `sw_revolve`, `sw_loft`, `sw_sweep`, `sw_fillet`, `sw_chamfer`, `sw_hole`, `sw_linear_pattern`, `sw_circular_pattern` |
+| Drawing | `sw_add_sheet`, `sw_add_view`, `sw_add_projected_view`, `sw_add_section_view`, `sw_add_detail_view`, `sw_insert_model_dimensions`, `sw_add_note`, `sw_add_balloon`, `sw_set_titleblock`, `sw_insert_bom`, `sw_export_drawing` |
+| Select | `sw_select_by_id`, `sw_clear_selection` |
+
+**Tier-2 — GUI-parity tail:**
+
+| Tool | What it does |
+|------|--------------|
+| `sw_run_vba(code, module, proc)` | Write arbitrary VBA to a temp `.swb` and run it via `RunMacro2` (full macro-recorder parity) |
+
+> Tier-1 wrappers take **millimetres/degrees**; the raw `sw_call` core talks to
+> the API in **metres/radians**. When a wrapper's fixed signature does not match
+> your SolidWorks version, fall back to `sw_call` with the exact method.
+> `sw_run_vba` and `sw_call` are arbitrary local automation — see the safety note
+> in `docs/SW_API.md`; do not expose this server to untrusted callers.
+
 **It is not headless.** Like every SolidWorks COM integration it drives the
 desktop GUI, so a SolidWorks instance must be open (or let
 `sw_connect(launch_if_needed=True)` start one — that can take up to a minute).
@@ -234,15 +275,21 @@ solidworks-mcp/
 ├── README.md
 ├── src/solidworks_mcp/
 │   ├── server.py             # FastMCP server: registers sw_* + build123d tools, wraps PNG -> image
-│   ├── sw_tools.py           # sw_* FastMCP wrappers (register by default; gated by pywin32 + opt-out)
+│   ├── sw_tools.py           # base 11 sw_* wrappers; then registers the advanced sw_* tools
+│   ├── sw_advanced_tools.py  # Tier-0/1/2 sw_* tools (generic core + sketch/feature/drawing wrappers + VBA)
+│   ├── sw_core.py            # Tier-0 COM core: handle registry, reflective call, enum, capture, run_vba
 │   ├── solidworks_bridge.py  # SolidWorks COM bridge (lazy pywin32, fail-loud)
 │   ├── tools.py              # build123d engine: tool logic + part registry + metrics + DRC
 │   ├── render.py             # HLR PNG previews (iso + 3 ortho), headless matplotlib
 │   └── sandbox.py            # AST whitelist: blocks os/sys/subprocess/eval/open/dunder
+├── docs/
+│   └── SW_API.md             # full-API architecture, makepy bootstrap, safety, end-to-end example
 ├── examples/
 │   └── plate_with_holes.py   # parametric build123d demo part (also runnable standalone)
 └── tests/
-    └── test_smoke.py         # end-to-end build123d loop: generate -> render -> drc -> export; sandbox gate
+    ├── test_smoke.py             # end-to-end build123d loop: generate -> render -> drc -> export; sandbox gate
+    ├── test_sw_core.py           # mock-COM: registry, marshaling, dispatch, enum, capture, run_vba
+    └── test_sw_advanced_tools.py # mock-COM: advanced-tool registration + wrapper wiring
 ```
 
 ---
@@ -265,20 +312,26 @@ timeout, no network) — see the TODOs.
 - **bd_warehouse catalog**: wire `list_catalog` to real part generators (gears,
   flanges, bearings, fasteners).
 - **Session persistence / limits**: the build123d part registry is in-memory and
-  resets on restart; add eviction/limits if sessions grow.
-- **More `sw_*` coverage**: assembly mates, feature creation, drawing views, BOM
-  export — the bridge covers the common open/edit/export/rebuild loop today.
+  resets on restart; add eviction/limits if sessions grow (the `sw_*` object-handle
+  registry is in-memory and resets on restart too).
+- **Live `sw_*` acceptance**: feature/drawing creation is covered by mock-COM unit
+  tests but must be exercised on a real SolidWorks machine — see `docs/SW_API.md`
+  for the end-to-end sequence. Wrapper method signatures track recent SolidWorks
+  releases; older versions may need the `sw_call` fallback.
 
 ---
 
 ## Verification status
 
 - `python -m py_compile` on every module — clean.
-- `pytest` (build123d engine smoke + sandbox gate) — green (13 tests) when
-  build123d/OCP is installed; the suite skips cleanly if it is not.
-- The server imports and starts; the build123d tools register, and the `sw_*`
-  tools register whenever `pywin32` is importable.
+- `pytest` — green (**49 tests**): the build123d engine smoke + sandbox gate (13),
+  plus the new mock-COM suites for the SolidWorks generic core and advanced-tool
+  registration/wiring (36). The build123d tests skip cleanly if OCP is absent; the
+  mock-COM tests need no SolidWorks and run on any OS.
+- The server imports and starts; all **58 tools** register (6 build123d + 11 base
+  `sw_*` + 41 advanced `sw_*`) whenever `pywin32` is importable.
 - The `sw_*` tools have **not** been exercised against live geometry here — that
   requires a Windows machine with a running, licensed SolidWorks. Without one, a
   real `sw_*` call fails loud with `SolidWorks not available`, which is the
-  intended behaviour.
+  intended behaviour. The end-to-end live-acceptance sequence (build a part + its
+  drawing entirely through MCP) is in [`docs/SW_API.md`](docs/SW_API.md).

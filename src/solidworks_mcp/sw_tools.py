@@ -163,5 +163,14 @@ def register_solidworks_tools(mcp) -> bool:
         """
         return sw.run_macro(macro_path, module_name, procedure_name)
 
-    log.info("SolidWorks tools registered (11 sw_* tools).")
+    # Full SolidWorks API coverage: the Tier-0 generic core + Tier-1 ergonomic
+    # wrappers + Tier-2 VBA. Registered here (not separately) so they inherit the
+    # same gating this function already applied (opt-out flag + pywin32 present),
+    # and so the bridge module is imported exactly once and shared. Additive: the
+    # 11 tools above are untouched.
+    from .sw_advanced_tools import register_advanced_solidworks_tools
+
+    n_advanced = register_advanced_solidworks_tools(mcp, sw)
+
+    log.info("SolidWorks tools registered (11 base + %d advanced sw_* tools).", n_advanced)
     return True

@@ -36,6 +36,22 @@ vespo92/SolidworksMCP-TS  (TypeScript + winax)
 
 --------------------------------------------------------------------------------
 
+Full SolidWorks API coverage (src/solidworks_mcp/sw_core.py and
+src/solidworks_mcp/sw_advanced_tools.py) is original code written for
+solidworks-mcp. No source files were copied verbatim from third-party projects.
+
+The object-handle registry and reflective-dispatch design are our own. The COM
+method names/signatures used by the Tier-1 wrappers (ISketchManager,
+IFeatureManager, IModelDocExtension, IDrawingDoc, etc.) come from the official
+SOLIDWORKS API Help, published documentation of Dassault Systemes
+(help.solidworks.com). The handling of arbitrary VBA via a plain-text SWBasic
+(*.swb) macro run through RunMacro2 was informed by the public, freely-available
+SOLIDWORKS API community documentation at codestack.net (macro file types /
+SWBasic notes) — no code was copied; it is referenced for the file-format fact
+that *.swb is the SolidWorks-runnable ASCII macro format.
+
+--------------------------------------------------------------------------------
+
 Reference, full MIT License text:
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
