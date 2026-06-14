@@ -28,7 +28,7 @@ so the whole API is reachable even for methods no wrapper covers.
             │  (thin: each resolves a COM object + calls ONE method)   │
             ├─────────────────────────────────────────────────────────┤
   TIER-0    │  sw_call  sw_get_prop  sw_set_prop  sw_enum              │
-  (core)    │  sw_handles  sw_release  sw_binding_info  sw_capture     │
+  (core)    │  sw_handles  sw_release  sw_capture                     │
             │  ── object-handle registry + reflective COM dispatch ──  │
             └─────────────────────────────────────────────────────────┘
                               │ win32com (pywin32)
@@ -40,7 +40,7 @@ Code map:
 
 | File | Role |
 |------|------|
-| `src/solidworks_mcp/sw_core.py` | Tier-0 COM core: handle registry, `call`/`get_prop`/`set_prop`, `resolve_enum`, `capture`, `run_vba`, binding detection. No FastMCP. |
+| `src/solidworks_mcp/sw_core.py` | Tier-0 COM core: handle registry, `call`/`get_prop`/`set_prop`, `resolve_enum`, `capture`, `run_vba`. No FastMCP. |
 | `src/solidworks_mcp/sw_advanced_tools.py` | The `@mcp.tool` adapters for Tier-0/1/2. Thin — each delegates to `sw_core` / the bridge. |
 | `src/solidworks_mcp/solidworks_bridge.py` | Pre-existing COM bridge (connect, open/save, dimensions, export, rebuild, configs, macros). The core reuses its single `_app` connection. |
 | `src/solidworks_mcp/sw_tools.py` | Registers the original 11 `sw_*` tools, then calls `register_advanced_solidworks_tools`. |
@@ -91,8 +91,8 @@ runs on **any** machine with a running SolidWorks **without** first running make
 
 If makepy *has* been run (a gencache wrapper exists), win32com transparently uses
 the faster early-bound path **and marshals ByRef out-parameters correctly** — which
-matters because the SW API uses ByRef out-params heavily. `sw_binding_info()`
-reports which mode is live and whether the full `swconst` set is loaded.
+matters because the SW API uses ByRef out-params heavily (late binding handles
+the vast majority of calls; see below for when makepy is worth running).
 
 ---
 
@@ -120,9 +120,8 @@ import win32com.client as w
 w.gencache.EnsureModule("{83A33D31-27C5-11CE-BFD4-00400513BB57}", 0, 23, 0)
 ```
 
-After makepy runs, `win32com.client.constants` is populated (so `sw_enum` resolves
-the **full** `swconst` set, not just the curated fallback), and `sw_binding_info()`
-reports `early_binding: true`.
+After makepy runs, `win32com.client.constants` is populated, so `sw_enum` resolves
+the **full** `swconst` set, not just the curated fallback.
 
 **Which call shapes really need makepy?** Methods that return data through ByRef
 out-parameters / out-arrays — e.g. selection and mass-property queries, some

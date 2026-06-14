@@ -53,8 +53,7 @@ makepy bootstrap, safety note, and a worked end-to-end example are in
 | `sw_call(handle, method, args=[])` | Invoke ANY method on the COM object behind `handle`; returns a value or a new handle |
 | `sw_get_prop(handle, prop)` / `sw_set_prop(handle, prop, value)` | Get/set ANY COM property |
 | `sw_enum(name)` | Resolve a `swconst` constant by name (e.g. `swEndCondBlind` → 0) |
-| `sw_handles()` / `sw_release(handle)` | List / drop live object handles (`app`, `doc:1`, `feat:2`, …) |
-| `sw_binding_info()` | Report early-binding (makepy) vs late-binding status |
+| `sw_handles()` / `sw_release(handle)` | List / drop live object handles (`app`, `doc:1`, `obj:2`, …) |
 | `sw_capture(width, height)` | Screenshot the active view/sheet, returned as an **image** |
 
 **Tier-1 — ergonomic wrappers (the common 80%, built on the core):**
@@ -324,12 +323,12 @@ timeout, no network) — see the TODOs.
 ## Verification status
 
 - `python -m py_compile` on every module — clean.
-- `pytest` — green (**49 tests**): the build123d engine smoke + sandbox gate (13),
+- `pytest` — green (**47 tests**): the build123d engine smoke + sandbox gate (13),
   plus the new mock-COM suites for the SolidWorks generic core and advanced-tool
-  registration/wiring (36). The build123d tests skip cleanly if OCP is absent; the
+  registration/wiring (34). The build123d tests skip cleanly if OCP is absent; the
   mock-COM tests need no SolidWorks and run on any OS.
-- The server imports and starts; all **58 tools** register (6 build123d + 11 base
-  `sw_*` + 41 advanced `sw_*`) whenever `pywin32` is importable.
+- The server imports and starts; all **57 tools** register (6 build123d + 11 base
+  `sw_*` + 40 advanced `sw_*`) whenever `pywin32` is importable.
 - The `sw_*` tools have **not** been exercised against live geometry here — that
   requires a Windows machine with a running, licensed SolidWorks. Without one, a
   real `sw_*` call fails loud with `SolidWorks not available`, which is the

@@ -62,9 +62,10 @@ def test_register_returns_unique_ids_and_dedups_by_identity():
     assert core.register_object(a) == ha
     handles = core.list_handles()
     assert set(handles) == {ha, hb}
-    # The auto-detected kind prefixes come from the interface label.
-    assert ha.startswith("doc:")
-    assert hb.startswith("feat:")
+    # Un-kinded registrations get the generic "obj:" prefix; the COM interface name
+    # still shows in the listing label.
+    assert ha.startswith("obj:") and hb.startswith("obj:")
+    assert handles[ha] == "IModelDoc2" and handles[hb] == "IFeature"
 
 
 def test_resolve_unknown_handle_fails_loud():
@@ -158,7 +159,8 @@ def test_call_registers_returned_com_object_as_new_handle():
 
     res = core.call(h, "MakeFeature")
     assert res["ok"] is True
-    assert "handle" in res and res["handle"].startswith("feat:")
+    assert "handle" in res and res["handle"].startswith("obj:")
+    assert res["type"] == "IFeature"  # label still carries the COM interface name
     # The new handle resolves back to the returned object.
     assert core.resolve_handle(res["handle"]) is returned
 
@@ -222,7 +224,7 @@ def test_get_prop_reads_value_and_registers_com_objects():
 
     assert core.get_prop(h, "Name") == {"ok": True, "value": "Part1", "type": "str"}
     res = core.get_prop(h, "SketchManager")
-    assert res["handle"].startswith("sketch:")
+    assert res["handle"].startswith("obj:")
     assert core.resolve_handle(res["handle"]) is sub
 
 
@@ -393,26 +395,3 @@ def test_capture_no_bmp_fails_loud(monkeypatch):
     with pytest.raises(SolidWorksError) as exc:
         core.capture()
     assert "SaveBMP did not produce" in str(exc.value)
-
-
-# --- early-binding detection -----------------------------------------------
-
-
-def test_binding_info_reports_late_binding_for_dynamic_dispatch(monkeypatch):
-    # A dynamic-dispatch object carries '_lazydata_'; that means late binding.
-    late_app = FakeCom("ISldWorks")
-    late_app._lazydata_ = object()
-    monkeypatch.setattr(core._bridge, "_load_com", lambda: None)
-    monkeypatch.setattr(core._bridge, "_win32com", types.SimpleNamespace(constants=types.SimpleNamespace()), raising=False)
-    monkeypatch.setattr(core._bridge, "_app", late_app, raising=False)
-    info = core.early_binding_active()
-    assert info["early_binding"] is False
-
-
-def test_binding_info_reports_early_binding_without_lazydata(monkeypatch):
-    early_app = FakeCom("ISldWorks")  # no _lazydata_ -> generated/early-bound
-    monkeypatch.setattr(core._bridge, "_load_com", lambda: None)
-    monkeypatch.setattr(core._bridge, "_win32com", types.SimpleNamespace(constants=types.SimpleNamespace()), raising=False)
-    monkeypatch.setattr(core._bridge, "_app", early_app, raising=False)
-    info = core.early_binding_active()
-    assert info["early_binding"] is True

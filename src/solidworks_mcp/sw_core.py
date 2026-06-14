@@ -33,8 +33,8 @@ means the core runs on ANY machine with a running SolidWorks WITHOUT first runni
 makepy — you do not need a pre-generated type-library wrapper. If makepy *has*
 been run (gencache present), win32com transparently uses the faster early-bound
 path and, importantly, marshals ByRef out-parameters correctly (the SW API uses
-those heavily). ``early_binding_active`` reports which mode is live; ``docs/SW_API.md``
-documents the makepy bootstrap and exactly which call shapes need it.
+those heavily). ``docs/SW_API.md`` documents the makepy bootstrap and exactly
+which call shapes need it.
 
 Single connection per process
 -----------------------------
@@ -91,37 +91,16 @@ def _is_com_object(value: Any) -> bool:
     return hasattr(value, "_oleobj_")
 
 
-def _kind_of(com_obj: Any) -> str:
-    """Best-effort short kind prefix for a handle id (cosmetic, not load-bearing).
+def _label_of(com_obj: Any) -> str:
+    """COM type label for a handle: the win32com ``_username_``, else the Python type.
 
-    The id only has to be unique and stable; the prefix is a human hint. We read
-    the COM class name when win32com exposes it and map a few common SolidWorks
-    interfaces to friendly prefixes, else fall back to ``obj``.
+    Used both for the ``sw_handles`` listing and the ``type`` field of a call/prop
+    result, so the model can tell a doc handle from a feature handle.
     """
-    name = ""
     try:
-        # CDispatch stores the coclass/interface name here when known.
-        name = getattr(com_obj, "_username_", "") or ""
-    except Exception:  # noqa: BLE001 - cosmetic only; never fail handle creation over a label
-        name = ""
-    lowered = name.lower()
-    for needle, prefix in (
-        ("modeldoc", "doc"),
-        ("drawingdoc", "doc"),
-        ("partdoc", "doc"),
-        ("assemblydoc", "doc"),
-        ("feature", "feat"),
-        ("sketch", "sketch"),
-        ("view", "view"),
-        ("sheet", "sheet"),
-        ("component", "comp"),
-        ("dimension", "dim"),
-        ("selectionmgr", "selmgr"),
-        ("modelview", "view"),
-    ):
-        if needle in lowered:
-            return prefix
-    return "obj"
+        return (getattr(com_obj, "_username_", "") or "") or type(com_obj).__name__
+    except Exception:  # noqa: BLE001 - labelling must never fail handle creation
+        return type(com_obj).__name__
 
 
 def register_object(com_obj: Any, kind: str | None = None) -> str:
@@ -138,7 +117,7 @@ def register_object(com_obj: Any, kind: str | None = None) -> str:
         if existing is com_obj:
             return hid
     _HANDLE_COUNTER += 1
-    prefix = kind or _kind_of(com_obj)
+    prefix = kind or "obj"
     handle = f"{prefix}:{_HANDLE_COUNTER}"
     _HANDLES[handle] = com_obj
     return handle
@@ -179,15 +158,7 @@ def list_handles() -> dict[str, str]:
     The label is the COM ``_username_`` when win32com knows it, else the Python
     type name — enough for the LLM to tell a doc handle from a feature handle.
     """
-    out: dict[str, str] = {}
-    for hid, obj in _HANDLES.items():
-        label = ""
-        try:
-            label = getattr(obj, "_username_", "") or ""
-        except Exception:  # noqa: BLE001 - labelling must not fail the listing
-            label = ""
-        out[hid] = label or type(obj).__name__
-    return out
+    return {hid: _label_of(obj) for hid, obj in _HANDLES.items()}
 
 
 def clear_handles() -> None:
@@ -257,7 +228,7 @@ def _describe(value: Any) -> dict[str, Any]:
     """
     if _is_com_object(value):
         handle = register_object(value)
-        return {"ok": True, "handle": handle, "type": list_handles().get(handle, "COMObject")}
+        return {"ok": True, "handle": handle, "type": _label_of(value)}
     if isinstance(value, tuple):
         value = [_jsonify(v) for v in value]
     return {"ok": True, "value": value, "type": type(value).__name__}
@@ -502,40 +473,6 @@ def resolve_enum(name: str) -> int:
         "set and no makepy gencache is loaded. Run makepy for the full swconst set "
         "(see docs/SW_API.md), or pass the integer value directly."
     )
-
-
-# ---------------------------------------------------------------------------
-# Early-binding (makepy / gencache) detection
-# ---------------------------------------------------------------------------
-
-
-def early_binding_active() -> dict[str, Any]:
-    """Report whether win32com is using early binding (makepy gencache) for SW.
-
-    Returns ``{"early_binding": bool, "constants_loaded": bool, "detail": str}``.
-    ``early_binding`` is True when a generated gencache wrapper is present so
-    win32com marshals ByRef out-params correctly without manual VARIANT plumbing;
-    ``constants_loaded`` is True when ``win32com.client.constants`` is populated
-    (i.e. ``sw_enum`` can resolve the full swconst set, not just the fallback).
-    See docs/SW_API.md for the makepy bootstrap and which call shapes need it.
-    """
-    _bridge._load_com()
-    # win32com's Constants object stores each loaded TLB's enum dict in __dicts__;
-    # a non-empty list means makepy gencache enums are registered (so sw_enum can
-    # resolve the full swconst set, not just the curated fallback).
-    constants_loaded = bool(getattr(_bridge._win32com.constants, "__dicts__", None))
-
-    early = False
-    detail = "Late binding (dynamic dispatch). Fine for most calls; ByRef out-arrays may need makepy."
-    app = _bridge._app
-    if app is not None:
-        # A makepy-generated dispatch is NOT a plain CDispatch; dynamic dispatch
-        # objects carry a truthy '_lazydata_'. If that attribute is absent the
-        # object came from a generated (early-bound) class.
-        early = not hasattr(app, "_lazydata_")
-        if early:
-            detail = "Early binding (makepy gencache present). ByRef out-params marshal correctly."
-    return {"early_binding": early, "constants_loaded": constants_loaded, "detail": detail}
 
 
 # ---------------------------------------------------------------------------

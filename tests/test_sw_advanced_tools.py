@@ -58,7 +58,7 @@ def test_advanced_tools_register_count_and_uniqueness():
 
     mcp = FastMCP("test")
     n = register_advanced_solidworks_tools(mcp, solidworks_bridge)
-    assert n == 41
+    assert n == 40
 
     names = sorted(t.name for t in asyncio.run(mcp.list_tools()))
     assert len(names) == n
@@ -69,8 +69,8 @@ def test_advanced_tools_register_count_and_uniqueness():
         assert expected in names
 
 
-def test_full_server_is_additive_and_totals_58():
-    """The whole server still exposes the 6 build123d tools + 11 base + 41 advanced."""
+def test_full_server_is_additive_and_totals_57():
+    """The whole server still exposes the 6 build123d tools + 11 base + 40 advanced."""
     from solidworks_mcp.server import mcp
 
     names = sorted(t.name for t in asyncio.run(mcp.list_tools()))
@@ -82,7 +82,7 @@ def test_full_server_is_additive_and_totals_58():
                "sw_rebuild", "sw_get_dimension", "sw_set_dimension",
                "sw_list_configurations", "sw_activate_configuration", "sw_run_macro"}
     assert base_sw.issubset(set(names)), "original 11 sw_* tools must survive"
-    assert len(names) == 58
+    assert len(names) == 57
 
 
 # --- wrapper wiring (mm->m conversion, right method, right COM object) -------

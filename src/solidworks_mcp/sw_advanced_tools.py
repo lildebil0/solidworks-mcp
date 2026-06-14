@@ -11,7 +11,7 @@ Three tiers, registered together by ``register_advanced_solidworks_tools``:
   * TIER-0 — the generic core that alone exposes the WHOLE API: ``sw_call``
     (invoke any COM method), ``sw_get_prop`` / ``sw_set_prop``, ``sw_enum``
     (resolve a swconst), ``sw_handles`` / ``sw_release`` (the object registry),
-    ``sw_binding_info`` (early vs late binding), ``sw_capture`` (screenshot).
+    ``sw_capture`` (screenshot).
   * TIER-1 — ergonomic wrappers for the common 80% (sketch, feature, drawing,
     selection, new-document). Each is implemented ON TOP of the core: it resolves
     the right COM object (SketchManager, FeatureManager, ModelDocExtension, ...)
@@ -137,17 +137,6 @@ def register_advanced_solidworks_tools(mcp, sw_bridge) -> int:
         return {"ok": True, "released": handle, "success": core.release_handle(handle)}
 
     @mcp.tool
-    def sw_binding_info() -> dict:
-        """Report whether win32com is using early binding (makepy) or late binding.
-
-        ``early_binding`` true means a makepy gencache is present, so ByRef
-        out-parameters (which the SW API uses heavily) marshal correctly without
-        manual VARIANT plumbing; ``constants_loaded`` true means ``sw_enum`` can
-        resolve the full swconst set. See docs/SW_API.md for the makepy bootstrap.
-        """
-        return {"ok": True, **core.early_binding_active()}
-
-    @mcp.tool
     def sw_capture(width: int = 1600, height: int = 1200):
         """Screenshot the active SolidWorks view/sheet and return it as an image.
 
@@ -173,27 +162,37 @@ def register_advanced_solidworks_tools(mcp, sw_bridge) -> int:
     # the user's DEFAULT template via GetUserPreferenceStringValue, so no
     # machine-specific template path has to be hardcoded.
 
+    def _new_doc(template, pref_id, paper_size, noun):
+        """Create a new part/drawing from ``template`` (or the user default) -> handle.
+
+        ``pref_id`` is the swUserPreferenceStringValue id for the default template
+        (8 = part, 9 = drawing). Fails loud if no template is available or the
+        document cannot be created. Returns ``(template_path, handle)``.
+        """
+        app = sw_bridge._require_app()
+        tmpl = template or app.GetUserPreferenceStringValue(pref_id)
+        if not tmpl:
+            raise SolidWorksError(
+                f"No {noun} template available. Pass an explicit template path "
+                f"(no default {noun} template is configured in this SolidWorks)."
+            )
+        # NewDocument(template, paperSize, width, height). Width/height 0 -> from template.
+        doc = app.NewDocument(tmpl, int(paper_size), 0.0, 0.0)
+        if doc is None:
+            raise SolidWorksError(f"NewDocument failed for {noun} template '{tmpl}'.")
+        return tmpl, core.register_object(doc, kind="doc")
+
     @mcp.tool
     def sw_new_part(template: str | None = None) -> dict:
         """Create a new part document and return a handle to it.
 
         ``template`` is an optional .prtdot path; if omitted, the user's default
-        part template is used (resolved via swUserPreferenceStringValue
-        swDefaultTemplatePart=8). Returns ``{"ok": true, "handle": "doc:N", ...}``;
-        use that handle (or it becomes the ActiveDoc) for subsequent sketch/feature
-        tools. Fails loud if SolidWorks cannot create the document.
+        part template is used (swDefaultTemplatePart=8). Returns
+        ``{"ok": true, "handle": "doc:N", ...}``; use that handle (it also becomes
+        the ActiveDoc) for subsequent sketch/feature tools. Fails loud on failure.
         """
-        app = sw_bridge._require_app()
-        tmpl = template or app.GetUserPreferenceStringValue(8)  # swDefaultTemplatePart
-        if not tmpl:
-            raise SolidWorksError(
-                "No part template available. Pass an explicit .prtdot path "
-                "(no default part template is configured in this SolidWorks)."
-            )
-        doc = app.NewDocument(tmpl, 0, 0.0, 0.0)
-        if doc is None:
-            raise SolidWorksError(f"NewDocument failed for template '{tmpl}'.")
-        return {"ok": True, "handle": core.register_object(doc, kind="doc"), "template": tmpl}
+        tmpl, handle = _new_doc(template, 8, 0, "part")
+        return {"ok": True, "handle": handle, "template": tmpl}
 
     @mcp.tool
     def sw_new_drawing(template: str | None = None, paper_size: int = 12) -> dict:
@@ -201,23 +200,12 @@ def register_advanced_solidworks_tools(mcp, sw_bridge) -> int:
 
         ``template`` is an optional .drwdot path; if omitted, the user's default
         drawing template is used (swDefaultTemplateDrawing=9). ``paper_size`` is a
-        swDwgPaperSizes_e value (12 = swDwgPaperUserDefined; A-/B-size constants
-        also accepted) used only when SolidWorks needs an explicit sheet size.
-        Returns a ``doc:N`` handle. Add views with ``sw_add_view``. Fails loud on
-        failure.
+        swDwgPaperSizes_e value (12 = swDwgPaperUserDefined) used only when
+        SolidWorks needs an explicit sheet size. Returns a ``doc:N`` handle; add
+        views with ``sw_add_view``. Fails loud on failure.
         """
-        app = sw_bridge._require_app()
-        tmpl = template or app.GetUserPreferenceStringValue(9)  # swDefaultTemplateDrawing
-        if not tmpl:
-            raise SolidWorksError(
-                "No drawing template available. Pass an explicit .drwdot path "
-                "(no default drawing template is configured in this SolidWorks)."
-            )
-        # NewDocument(template, paperSize, width, height). Width/height 0 -> from template.
-        doc = app.NewDocument(tmpl, int(paper_size), 0.0, 0.0)
-        if doc is None:
-            raise SolidWorksError(f"NewDocument failed for drawing template '{tmpl}'.")
-        return {"ok": True, "handle": core.register_object(doc, kind="doc"), "template": tmpl}
+        tmpl, handle = _new_doc(template, 9, paper_size, "drawing")
+        return {"ok": True, "handle": handle, "template": tmpl}
 
     # ---- Sketch ----------------------------------------------------------
 
@@ -359,12 +347,14 @@ def register_advanced_solidworks_tools(mcp, sw_bridge) -> int:
             )
         # Set the value through the driving parameter, in metres.
         param = doc.Parameter(name) if name else None
-        if param is not None:
-            param.SystemValue = _mm(value_mm)
-            doc.EditRebuild3()
-            return {"ok": True, "name": name, "value_mm": float(param.SystemValue) * _MM_PER_M}
-        # If the caller did not pre-name it, just report the dimension was added.
-        return {"ok": True, "name": name, "note": "dimension added; value set by name failed (rename it or use sw_set_dimension)."}
+        if param is None:
+            raise SolidWorksError(
+                f"Dimension added, but no driving parameter named '{name}' to set "
+                "its value. Name the dimension, or set it with sw_set_dimension."
+            )
+        param.SystemValue = _mm(value_mm)
+        doc.EditRebuild3()
+        return {"ok": True, "name": name, "value_mm": float(param.SystemValue) * _MM_PER_M}
 
     @mcp.tool
     def sw_sketch_exit(rebuild: bool = True) -> dict:
@@ -878,6 +868,6 @@ def register_advanced_solidworks_tools(mcp, sw_bridge) -> int:
         return {"ok": True, "error_code": core.run_vba(code, module=module, proc=proc)}
 
     # Count = every @mcp.tool defined above. Keep in sync if tools are added/removed.
-    n_tools = 41
+    n_tools = 40
     log.info("SolidWorks advanced tools registered (%d new sw_* tools).", n_tools)
     return n_tools
