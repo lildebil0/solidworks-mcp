@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="26.0.0">
+  <diagram name="architecture">
+    <mxGraphModel dx="1100" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="1180" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="solidworks-mcp — architecture" style="text;html=1;align=center;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="820" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="green = works &amp; tested&#xa;amber = needs a running, licensed SolidWorks (Windows)" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="40" y="64" width="820" height="34" as="geometry" />
+        </mxCell>
+
+        <!-- MCP client -->
+        <mxCell id="client" value="MCP client (Claude / any MCP client)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="290" y="110" width="320" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- FastMCP server -->
+        <mxCell id="server" value="FastMCP server  (solidworks_mcp.server)&#xa;registers all 57 tools" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="220" width="360" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- LEFT branch container: build123d -->
+        <mxCell id="b123_box" value="build123d engine  —  6 tools" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;verticalAlign=top;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="350" width="330" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="b123_tools" value="generate_part · render_views · export_model&#xa;run_drc · batch_generate · list_catalog" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f5e6;strokeColor=#82b366;fontSize=12;" vertex="1" parent="b123_box">
+          <mxGeometry x="20" y="44" width="290" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="occt" value="build123d / OpenCascade (OCCT)&#xa;in-process B-rep kernel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="b123_box">
+          <mxGeometry x="35" y="124" width="260" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="exports" value="STEP  ·  STL  ·  PNG" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="b123_box">
+          <mxGeometry x="65" y="208" width="200" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- RIGHT branch container: SolidWorks COM stack -->
+        <mxCell id="sw_box" value="SolidWorks tools  —  51 tools" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1;verticalAlign=top;align=center;" vertex="1" parent="1">
+          <mxGeometry x="510" y="350" width="350" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="sw_tools" value="sw_tools  —  base 11 sw_* wrappers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffeede;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="sw_box">
+          <mxGeometry x="25" y="44" width="300" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="sw_adv" value="sw_advanced_tools&#xa;Tier-0 core (7) · Tier-1 wrappers (32) · Tier-2 VBA (1)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffeede;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="sw_box">
+          <mxGeometry x="25" y="104" width="300" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="sw_core" value="sw_core&#xa;object-handle registry + reflective COM dispatch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;fontStyle=1;" vertex="1" parent="sw_box">
+          <mxGeometry x="25" y="176" width="300" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="bridge" value="solidworks_bridge&#xa;lazy pywin32, fail-loud, one connection / process" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffeede;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="sw_box">
+          <mxGeometry x="25" y="248" width="300" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="win32" value="win32com  —  COM / STA, late-bound" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;" vertex="1" parent="sw_box">
+          <mxGeometry x="25" y="320" width="300" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="sw_app" value="running SolidWorks  (Windows, licensed)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;fontStyle=1;" vertex="1" parent="sw_box">
+          <mxGeometry x="25" y="376" width="300" height="44" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: client <-> server -->
+        <mxCell id="e_client_server" value="MCP over stdio" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="client" target="server">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- server -> build123d tools -->
+        <mxCell id="e_server_b123" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#82b366;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="server" target="b123_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- server -> sw tools -->
+        <mxCell id="e_server_sw" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d79b00;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="server" target="sw_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- build123d internal flow -->
+        <mxCell id="e_b123_occt" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#82b366;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="b123_tools" target="occt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_occt_exp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#82b366;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="occt" target="exports">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- sw internal flow -->
+        <mxCell id="e_swt_adv" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d79b00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sw_tools" target="sw_adv">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_adv_core" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d79b00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sw_adv" target="sw_core">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_core_bridge" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d79b00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sw_core" target="bridge">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_bridge_win32" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d79b00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bridge" target="win32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_win32_app" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d79b00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="win32" target="sw_app">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

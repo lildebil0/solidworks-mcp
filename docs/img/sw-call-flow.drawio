@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="26.0.0">
+  <diagram name="sw-call-flow">
+    <mxGraphModel dx="1100" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="950" pageHeight="940" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="The reflective loop:  one tool, the whole API" style="text;html=1;align=center;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="870" height="36" as="geometry" />
+        </mxCell>
+
+        <!-- Client -->
+        <mxCell id="client" value="MCP client (LLM)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="90" width="230" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- sw_call -->
+        <mxCell id="swcall" value="★ sw_call(handle, method, args)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="190" width="290" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Resolve handle -->
+        <mxCell id="resolve" value="resolve handle&#xa;→ live COM object&#xa;(fail loud if unknown)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="345" y="290" width="260" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Invoke -->
+        <mxCell id="invoke" value="invoke method via win32com&#xa;(late-bound — no makepy needed)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="335" y="410" width="280" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Decision -->
+        <mxCell id="decision" value="return value is&#xa;a COM object?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="375" y="520" width="200" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- YES: register handle -->
+        <mxCell id="register" value="register it as a new handle&#xa;e.g.  feat:2&#xa;return the handle id" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="680" y="540" width="240" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- NO: return JSON -->
+        <mxCell id="jsonval" value="return a JSON value&#xa;{ ok, value, type }" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="545" width="230" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Registry side box -->
+        <mxCell id="registry" value="object-handle registry&#xa;app · doc:1 · feat:2 · sketch:3 …" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#eee0f5;strokeColor=#9673a6;fontSize=12;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="680" y="430" width="240" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Chain next call -->
+        <mxCell id="chain" value="client chains the next call&#xa;(threads the handle id back in)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="700" width="270" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="client" target="swcall">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="swcall" target="resolve">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="resolve" target="invoke">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="invoke" target="decision">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- YES branch -->
+        <mxCell id="e_yes" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;fontStyle=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="decision" target="register">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- NO branch -->
+        <mxCell id="e_no" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;fontStyle=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="decision" target="jsonval">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- register -> registry (dashed, store) -->
+        <mxCell id="e_store" value="store" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;fontSize=11;strokeColor=#9673a6;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="register" target="registry">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- register -> chain (handle id back) -->
+        <mxCell id="e_reg_chain" value="handle id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="register" target="chain">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- jsonval -> chain -->
+        <mxCell id="e_json_chain" value="value" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="jsonval" target="chain">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- chain loops back to sw_call -->
+        <mxCell id="e_loop" value="next sw_call" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;fontStyle=1;strokeColor=#6c8ebf;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="chain" target="swcall">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="728" />
+              <mxPoint x="690" y="215" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Caption -->
+        <mxCell id="caption" value="One tool → the whole API. Handles let the LLM thread COM objects across calls." style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=2;fontColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="800" width="870" height="40" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

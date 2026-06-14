@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="26.0.0">
+  <diagram name="tool-tiers">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="57 tools at a glance" style="text;html=1;align=center;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1020" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="green = works &amp; tested   ·   amber = implemented, needs a running, licensed SolidWorks" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="1020" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- build123d engine (green) -->
+        <mxCell id="b123" value="build123d engine  —  6  ·  works &amp; tested" style="swimlane;startSize=34;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=15;fontStyle=1;verticalAlign=top;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="100" width="980" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="b123_list" value="generate_part   ·   render_views   ·   export_model   ·   run_drc   ·   batch_generate   ·   list_catalog" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f5e6;strokeColor=#82b366;fontSize=13;" vertex="1" parent="b123">
+          <mxGeometry x="20" y="48" width="940" height="46" as="geometry" />
+        </mxCell>
+
+        <!-- Tier-0 core (purple-accent, amber section) -->
+        <mxCell id="t0" value="SolidWorks Tier-0 generic core  —  7  ·  needs live SolidWorks" style="swimlane;startSize=34;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=15;fontStyle=1;verticalAlign=top;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="240" width="980" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="t0_call" value="★ sw_call  —  invoke ANY COM method" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d4b3e6;strokeColor=#9673a6;fontSize=13;fontStyle=1;" vertex="1" parent="t0">
+          <mxGeometry x="20" y="48" width="320" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="t0_rest" value="sw_get_prop · sw_set_prop · sw_enum&#xa;sw_handles · sw_release · sw_capture" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eee0f5;strokeColor=#9673a6;fontSize=13;" vertex="1" parent="t0">
+          <mxGeometry x="360" y="48" width="600" height="52" as="geometry" />
+        </mxCell>
+
+        <!-- Tier-1 wrappers (amber) -->
+        <mxCell id="t1" value="SolidWorks Tier-1 ergonomic wrappers  —  32  ·  needs live SolidWorks (version-sensitive)" style="swimlane;startSize=34;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=15;fontStyle=1;verticalAlign=top;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="390" width="980" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_new" value="new-doc (2)&#xa;sw_new_part · sw_new_drawing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffeede;strokeColor=#d79b00;fontSize=12;verticalAlign=top;" vertex="1" parent="t1">
+          <mxGeometry x="20" y="48" width="300" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_sketch" value="sketch (8)&#xa;sw_sketch_start / line / circle / rect / arc&#xa;add_relation / add_dimension / exit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffeede;strokeColor=#d79b00;fontSize=12;verticalAlign=top;" vertex="1" parent="t1">
+          <mxGeometry x="340" y="48" width="300" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_feat" value="feature (9)&#xa;sw_extrude / revolve / loft / sweep&#xa;fillet / chamfer / hole&#xa;linear_pattern / circular_pattern" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffeede;strokeColor=#d79b00;fontSize=12;verticalAlign=top;" vertex="1" parent="t1">
+          <mxGeometry x="660" y="48" width="300" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_draw" value="drawing (11)&#xa;sw_add_sheet / add_view / add_projected_view / add_section_view / add_detail_view&#xa;insert_model_dimensions / add_note / add_balloon / set_titleblock / insert_bom / export_drawing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffeede;strokeColor=#d79b00;fontSize=12;verticalAlign=top;" vertex="1" parent="t1">
+          <mxGeometry x="20" y="140" width="620" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_sel" value="select (2)&#xa;sw_select_by_id&#xa;sw_clear_selection" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffeede;strokeColor=#d79b00;fontSize=12;verticalAlign=top;" vertex="1" parent="t1">
+          <mxGeometry x="660" y="140" width="300" height="76" as="geometry" />
+        </mxCell>
+
+        <!-- Tier-2 (amber) -->
+        <mxCell id="t2" value="SolidWorks Tier-2  —  1  ·  sw_run_vba  (run arbitrary VBA — macro-recorder parity)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="650" width="980" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- Caption -->
+        <mxCell id="caption" value="sw_call + the handle registry alone reach the entire SolidWorks API; the 32 Tier-1 wrappers are conveniences on top." style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=2;fontColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="724" width="980" height="40" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
